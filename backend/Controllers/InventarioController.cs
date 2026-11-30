@@ -291,11 +291,14 @@ namespace backend.Controllers
                             @"INSERT INTO MOVIMIENTO_STOCK (isbn, id_usuario, tipo_movimiento, cantidad, motivo, fecha)
                               VALUES (@isbn, @idUsuario, @tipo, @cantidad, @motivo, NOW())", conexion, transaccion))
                         {
+                            string motivoLimpio = string.IsNullOrWhiteSpace(motivo) ? "Movimiento operativo" : motivo.Trim();
+                            if (motivoLimpio.Length > 255) motivoLimpio = motivoLimpio.Substring(0, 255);
+
                             cmdMov.Parameters.AddWithValue("@isbn", isbn.Trim());
                             cmdMov.Parameters.AddWithValue("@idUsuario", user);
-                            cmdMov.Parameters.AddWithValue("@tipo", tipoMovimiento.Trim().ToUpperInvariant());
+                            cmdMov.Parameters.AddWithValue("@tipo", tipoMovimiento.Trim().ToLowerInvariant());
                             cmdMov.Parameters.AddWithValue("@cantidad", cantidad);
-                            cmdMov.Parameters.AddWithValue("@motivo", string.IsNullOrWhiteSpace(motivo) ? "Movimiento operativo" : motivo.Trim());
+                            cmdMov.Parameters.AddWithValue("@motivo", motivoLimpio);
                             cmdMov.ExecuteNonQuery();
                         }
 

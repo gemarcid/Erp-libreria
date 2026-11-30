@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-vm-modules --test --test-concurrency=1 tests/sales-routes.test.cjs tests/accounting-routes.test.cjs tests/auth-route.test.cjs tests/compras-data.test.mjs tests/dashboard.test.cjs tests/inventory-route.test.cjs tests/user-management.test.cjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

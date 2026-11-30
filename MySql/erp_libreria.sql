@@ -96,7 +96,13 @@ CREATE TABLE PROVEEDOR (
     rut             VARCHAR(15) NOT NULL UNIQUE,
     razon_social    VARCHAR(150) NOT NULL,
     contacto        VARCHAR(150),
-    condicion_pago  VARCHAR(80)
+    correo          VARCHAR(100) NULL,
+    condicion_pago  VARCHAR(80),
+    limite_credito  DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    dias_credito    INT NOT NULL DEFAULT 0,
+    categorias      VARCHAR(255) NULL DEFAULT NULL,
+    activo          BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT chk_proveedor_credito CHECK (limite_credito >= 0 AND dias_credito >= 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE ORDEN_COMPRA (
@@ -105,11 +111,13 @@ CREATE TABLE ORDEN_COMPRA (
     id_usuario      INT NOT NULL,
     fecha           DATE NOT NULL,
     fecha_entrega   DATE,
+    fecha_envio     DATETIME NULL,
+    intentos_envio  INT NOT NULL DEFAULT 0,
     total           DECIMAL(12,2) NOT NULL DEFAULT 0,
-    estado          VARCHAR(20) NOT NULL DEFAULT 'pendiente', -- pendiente, aprobada, rechazada, recibida
+    estado          VARCHAR(30) NOT NULL DEFAULT 'pendiente', -- pendiente, aprobada, rechazada, recibida parcial, recibida
     CONSTRAINT fk_oc_proveedor FOREIGN KEY (id_proveedor) REFERENCES PROVEEDOR(id_proveedor),
     CONSTRAINT fk_oc_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario),
-    CONSTRAINT chk_oc_estado CHECK (estado IN ('pendiente','aprobada','rechazada','recibida'))
+    CONSTRAINT chk_oc_estado CHECK (estado IN ('pendiente','aprobada','rechazada','recibida parcial','recibida'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE DETALLE_OC (
@@ -118,6 +126,7 @@ CREATE TABLE DETALLE_OC (
     isbn            VARCHAR(20) NOT NULL,
     cantidad        INT NOT NULL,
     precio_pactado  DECIMAL(10,2) NOT NULL,
+    iva_porcentaje  DECIMAL(5,2) NOT NULL DEFAULT 19.00,
     CONSTRAINT fk_detalleoc_oc FOREIGN KEY (id_oc) REFERENCES ORDEN_COMPRA(id_oc),
     CONSTRAINT fk_detalleoc_libro FOREIGN KEY (isbn) REFERENCES LIBRO(isbn)
 ) ENGINE=InnoDB;
@@ -134,15 +143,19 @@ CREATE TABLE RECEPCION (
 ) ENGINE=InnoDB;
 
 CREATE TABLE FACTURA_PROVEEDOR (
-    id_factura      INT AUTO_INCREMENT PRIMARY KEY,
-    id_oc           INT NOT NULL,
-    nro_factura     VARCHAR(50) NOT NULL,
-    fecha_emision   DATE NOT NULL,
-    fecha_pago      DATE, -- programada o efectiva
-    monto_total     DECIMAL(12,2) NOT NULL,
-    estado_pago     VARCHAR(20) NOT NULL DEFAULT 'pendiente', -- pendiente, pagada
+    id_factura        INT AUTO_INCREMENT PRIMARY KEY,
+    id_oc             INT NOT NULL,
+    nro_factura       VARCHAR(50) NOT NULL,
+    fecha_emision     DATE NOT NULL,
+    fecha_vencimiento DATE NULL,
+    fecha_pago        DATE, -- programada o efectiva
+    monto_neto        DECIMAL(12,2) NOT NULL DEFAULT 0,
+    iva               DECIMAL(12,2) NOT NULL DEFAULT 0,
+    monto_total       DECIMAL(12,2) NOT NULL,
+    estado_pago       VARCHAR(30) NOT NULL DEFAULT 'pendiente de conciliacion', -- pendiente, pendiente de conciliacion, con discrepancias, conciliada, pagada
+    CONSTRAINT uk_factura_oc UNIQUE (id_oc),
     CONSTRAINT fk_factura_oc FOREIGN KEY (id_oc) REFERENCES ORDEN_COMPRA(id_oc),
-    CONSTRAINT chk_factura_estado CHECK (estado_pago IN ('pendiente','pagada'))
+    CONSTRAINT chk_factura_estado CHECK (estado_pago IN ('pendiente','pendiente de conciliacion','con discrepancias','conciliada','pagada'))
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -270,15 +283,15 @@ CREATE TABLE MOVIMIENTO_STOCK (
     id_venta          INT NULL, -- si es salida por venta
     id_nota_credito   INT NULL, -- si es devolucion
     fecha             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    tipo_movimiento   VARCHAR(20) NOT NULL, -- entrada, salida, ajuste
-    motivo            VARCHAR(50) NOT NULL, -- compra, venta, devolucion, merma, robo, paginas rotas, humedad
+    tipo_movimiento   VARCHAR(30) NOT NULL, -- entrada, salida, ajuste, transferencia, merma, devolucion
+    motivo            VARCHAR(255) NOT NULL, -- compra, venta, devolucion, merma, robo, paginas rotas, humedad, ajuste auditoria
     cantidad          INT NOT NULL,
     CONSTRAINT fk_movstock_libro FOREIGN KEY (isbn) REFERENCES LIBRO(isbn),
     CONSTRAINT fk_movstock_usuario FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario),
     CONSTRAINT fk_movstock_recepcion FOREIGN KEY (id_recepcion) REFERENCES RECEPCION(id_recepcion),
     CONSTRAINT fk_movstock_venta FOREIGN KEY (id_venta) REFERENCES VENTA(id_venta),
     CONSTRAINT fk_movstock_notacredito FOREIGN KEY (id_nota_credito) REFERENCES NOTA_CREDITO(id_nota_credito),
-    CONSTRAINT chk_movstock_tipo CHECK (tipo_movimiento IN ('entrada','salida','ajuste'))
+    CONSTRAINT chk_movstock_tipo CHECK (tipo_movimiento IN ('entrada','salida','ajuste','transferencia','merma','devolucion'))
 ) ENGINE=InnoDB;
 
 -- =====================================================================
