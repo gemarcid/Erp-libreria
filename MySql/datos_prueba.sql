@@ -24,16 +24,16 @@ INSERT INTO USUARIO
 VALUES
 (1, 1, 'Administrador General', 'admin@libreria.cl',
  '$2a$11$3tKDnehoRfJGsPcn/uyfIOpQH56dGrr.1DgIr4xdotv4t9c3Z6Ubq',
- '2026-09-20', 'activo', '2026-09-01 09:00:00'),
+ CURRENT_DATE(), 'activo', '2026-09-01 09:00:00'),
 (2, 2, 'Camila Compras', 'compras@libreria.cl',
  '$2a$11$3tKDnehoRfJGsPcn/uyfIOpQH56dGrr.1DgIr4xdotv4t9c3Z6Ubq',
- '2026-09-20', 'activo', '2026-09-01 09:10:00'),
+ CURRENT_DATE(), 'activo', '2026-09-01 09:10:00'),
 (3, 3, 'Diego Ventas', 'ventas@libreria.cl',
  '$2a$11$3tKDnehoRfJGsPcn/uyfIOpQH56dGrr.1DgIr4xdotv4t9c3Z6Ubq',
- '2026-09-20', 'activo', '2026-09-01 09:20:00'),
+ CURRENT_DATE(), 'activo', '2026-09-01 09:20:00'),
 (4, 4, 'Valentina Contabilidad', 'contabilidad@libreria.cl',
  '$2a$11$3tKDnehoRfJGsPcn/uyfIOpQH56dGrr.1DgIr4xdotv4t9c3Z6Ubq',
- '2026-09-20', 'activo', '2026-09-01 09:30:00');
+ CURRENT_DATE(), 'activo', '2026-09-01 09:30:00');
 
 -- ================================================================
 -- CATALOGO
@@ -65,38 +65,38 @@ VALUES
 -- ================================================================
 
 INSERT INTO PROVEEDOR
-(id_proveedor, rut, razon_social, contacto, condicion_pago)
+(id_proveedor, rut, razon_social, contacto, correo, condicion_pago, limite_credito, dias_credito, categorias, activo)
 VALUES
-(1, '76.111.111-1', 'Distribuidora Libros Chile SpA', 'contacto@dlchile.cl', '30 dias'),
-(2, '76.222.222-2', 'Editorial Andina Ltda.', 'ventas@andina.cl', '30 dias'),
-(3, '76.333.333-3', 'Importadora Literaria SpA', 'pedidos@literaria.cl', '60 dias'),
-(4, '76.444.444-4', 'TechBooks Chile SpA', 'ventas@techbooks.cl', '30 dias');
+(1, '76.111.111-1', 'Distribuidora Libros Chile SpA', 'contacto@dlchile.cl', 'contacto@dlchile.cl', '30 dias', 5000000.00, 30, 'Clasicos,Novela,Infantil', TRUE),
+(2, '76.222.222-2', 'Editorial Andina Ltda.', 'ventas@andina.cl', 'ventas@andina.cl', '30 dias', 3000000.00, 30, 'Novela,Historia', TRUE),
+(3, '76.333.333-3', 'Importadora Literaria SpA', 'pedidos@literaria.cl', 'pedidos@literaria.cl', '60 dias', 4000000.00, 60, 'Filosofia,Clasicos', TRUE),
+(4, '76.444.444-4', 'TechBooks Chile SpA', 'ventas@techbooks.cl', 'ventas@techbooks.cl', '30 dias', 6000000.00, 30, 'Programacion,Ciencia', TRUE);
 
 -- ================================================================
 -- COMPRAS
 -- ================================================================
 
 INSERT INTO ORDEN_COMPRA
-(id_oc, id_proveedor, id_usuario, fecha, fecha_entrega, total, estado)
+(id_oc, id_proveedor, id_usuario, fecha, fecha_entrega, fecha_envio, intentos_envio, total, estado)
 VALUES
-(1, 1, 2, '2026-09-01', '2026-09-05', 850000, 'recibida'),
-(2, 4, 2, '2026-09-08', '2026-09-12', 950000, 'recibida'),
-(3, 2, 2, '2026-09-20', '2026-09-27', 420000, 'aprobada'),
-(4, 3, 2, '2026-09-28', NULL, 610000, 'pendiente');
+(1, 1, 2, '2026-09-01', '2026-09-05', '2026-09-01 10:00:00', 1, 850000, 'recibida'),
+(2, 4, 2, '2026-09-08', '2026-09-12', '2026-09-08 11:30:00', 1, 950000, 'recibida'),
+(3, 2, 2, '2026-09-20', '2026-09-27', '2026-09-20 16:45:00', 1, 420000, 'aprobada'),
+(4, 3, 2, '2026-09-28', NULL, NULL, 0, 610000, 'pendiente');
 
 INSERT INTO DETALLE_OC
-(id_detalle_oc, id_oc, isbn, cantidad, precio_pactado)
+(id_detalle_oc, id_oc, isbn, cantidad, precio_pactado, iva_porcentaje)
 VALUES
-(1, 1, '9780140449136', 40, 7000),
-(2, 1, '9788437604947', 30, 8500),
-(3, 1, '9788439724798', 20, 5200),
-(4, 2, '9781492055020', 20, 25000),
-(5, 2, '9781491950357', 15, 27000),
-(6, 2, '9780132350884', 10, 22000),
-(7, 3, '9788420412146', 20, 10500),
-(8, 3, '9789500428037', 20, 9500),
-(9, 4, '9788423341802', 25, 9000),
-(10, 4, '9780262033848', 8, 42000);
+(1, 1, '9780140449136', 40, 7000, 19.00),
+(2, 1, '9788437604947', 30, 8500, 19.00),
+(3, 1, '9788439724798', 20, 5200, 19.00),
+(4, 2, '9781492055020', 20, 25000, 19.00),
+(5, 2, '9781491950357', 15, 27000, 19.00),
+(6, 2, '9780132350884', 10, 22000, 19.00),
+(7, 3, '9788420412146', 20, 10500, 19.00),
+(8, 3, '9789500428037', 20, 9500, 19.00),
+(9, 4, '9788423341802', 25, 9000, 19.00),
+(10, 4, '9780262033848', 8, 42000, 19.00);
 
 INSERT INTO RECEPCION
 (id_recepcion, id_oc, id_usuario, fecha, tipo_doc, nro_doc)
@@ -105,11 +105,11 @@ VALUES
 (2, 2, 2, '2026-09-12 15:00:00', 'guia de despacho', 'GD-2045');
 
 INSERT INTO FACTURA_PROVEEDOR
-(id_factura, id_oc, nro_factura, fecha_emision, fecha_pago, monto_total, estado_pago)
+(id_factura, id_oc, nro_factura, fecha_emision, fecha_vencimiento, fecha_pago, monto_neto, iva, monto_total, estado_pago)
 VALUES
-(1, 1, 'F-10001', '2026-09-05', '2026-09-25', 850000, 'pagada'),
-(2, 2, 'F-20015', '2026-09-12', NULL, 950000, 'pendiente'),
-(3, 3, 'F-30120', '2026-09-27', NULL, 420000, 'pendiente');
+(1, 1, 'F-10001', '2026-09-05', '2026-10-05', '2026-09-25', 714285.71, 135714.29, 850000, 'pagada'),
+(2, 2, 'F-20015', '2026-09-12', '2026-10-12', NULL, 798319.33, 151680.67, 950000, 'conciliada'),
+(3, 3, 'F-30120', '2026-09-27', '2026-10-27', NULL, 352941.18, 67058.82, 420000, 'pendiente de conciliacion');
 
 -- ================================================================
 -- CLIENTES

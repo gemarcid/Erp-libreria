@@ -21,6 +21,28 @@ const nextConfig = {
       })),
     ];
   },
+  async rewrites() {
+    return {
+      fallback: [
+        {
+          source: "/inventario",
+          destination: "/Inventario",
+        },
+        {
+          source: "/inventario/:path*",
+          destination: "/Inventario/:path*",
+        },
+        {
+          source: "/Inventario",
+          destination: "/inventario",
+        },
+        {
+          source: "/Inventario/:path*",
+          destination: "/inventario/:path*",
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;

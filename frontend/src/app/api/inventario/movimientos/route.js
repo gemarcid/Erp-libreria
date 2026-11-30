@@ -47,9 +47,9 @@ export async function POST(request) {
 
   const body = await request.json().catch(() => null);
   const isbn = String(body?.isbn || "").trim();
-  const tipoMovimiento = String(body?.tipoMovimiento || "").trim().slice(0, 20);
+  const tipoMovimiento = String(body?.tipoMovimiento || "").trim().slice(0, 30);
   const cantidad = Number(body?.cantidad);
-  const motivo = String(body?.motivo || "").trim().slice(0, 50);
+  const motivo = String(body?.motivo || "").trim().slice(0, 255);
   const nuevoEstante = body?.nuevoEstante ? String(body.nuevoEstante).trim() : null;
 
   if (!isbn || !tipoMovimiento || !Number.isFinite(cantidad) || cantidad === 0) {
