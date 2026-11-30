@@ -35,11 +35,12 @@ class DashboardDataTest
             Sql(c, @"CREATE TEMPORARY TABLE VENTA (id_venta INT PRIMARY KEY,fecha DATETIME,total DECIMAL(12,2),estado VARCHAR(20),tipo_documento VARCHAR(20),folio VARCHAR(30)) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE LIBRO (isbn VARCHAR(20) PRIMARY KEY,titulo VARCHAR(200),autor VARCHAR(150),activo BOOLEAN,stock_actual INT,stock_minimo INT) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE DETALLE_VENTA (id_venta INT,isbn VARCHAR(20),cantidad INT) ENGINE=InnoDB;
+                CREATE TEMPORARY TABLE DETALLE_OC (id_detalle_oc INT PRIMARY KEY,id_oc INT,isbn VARCHAR(20),cantidad INT) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE FACTURA_PROVEEDOR (monto_total DECIMAL(12,2),estado_pago VARCHAR(20)) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE ORDEN_COMPRA (id_oc INT PRIMARY KEY,id_proveedor INT,fecha DATE,total DECIMAL(12,2),estado VARCHAR(20)) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE PROVEEDOR (id_proveedor INT PRIMARY KEY,razon_social VARCHAR(150)) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE RECEPCION (id_recepcion INT PRIMARY KEY,id_oc INT,nro_doc VARCHAR(50),fecha DATETIME) ENGINE=InnoDB;
-                CREATE TEMPORARY TABLE MOVIMIENTO_STOCK (id_movimiento INT PRIMARY KEY,isbn VARCHAR(20),tipo_movimiento VARCHAR(20),cantidad INT,fecha DATETIME) ENGINE=InnoDB;
+                CREATE TEMPORARY TABLE MOVIMIENTO_STOCK (id_movimiento INT PRIMARY KEY,isbn VARCHAR(20),id_recepcion INT,tipo_movimiento VARCHAR(20),motivo VARCHAR(255),cantidad INT,fecha DATETIME) ENGINE=InnoDB;
                 CREATE TEMPORARY TABLE ASIENTO (id_asiento INT PRIMARY KEY,glosa VARCHAR(255),fecha DATE) ENGINE=InnoDB;");
             var today = new DateTime(2026,10,8);
             var empty = DashboardData.Load(c,today);
