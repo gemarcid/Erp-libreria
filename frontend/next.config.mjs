@@ -9,7 +9,7 @@ const nextConfig = {
   outputFileTracingRoot: frontendRoot,
   async redirects() {
     return [
-      ...["libros", "kardex"].map((section) => ({
+      ...["libros"].map((section) => ({
         source: `/inventario/${section}`,
         destination: "/inventario",
         permanent: false,

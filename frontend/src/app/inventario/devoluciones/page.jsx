@@ -191,7 +191,7 @@ export default function DevolucionesProveedoresPage() {
   }, [itemsDevolucion]);
 
   // Confirmar devolución
-  function handleConfirmarDevolucion(e) {
+  async function handleConfirmarDevolucion(e) {
     e.preventDefault();
     const errores = [];
 
@@ -220,7 +220,27 @@ export default function DevolucionesProveedoresPage() {
     setErroresFormulario([]);
     setProcesando(true);
 
-    setTimeout(() => {
+    try {
+      for (const item of itemsDevolucion) {
+        const cant = Math.abs(Number(item.cantidad) || 0);
+        const res = await fetch("/api/inventario/movimientos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            isbn: item.isbn,
+            tipoMovimiento: "salida",
+            cantidad: -cant,
+            motivo: `Devolución a ${proveedor.trim()} (${facturaReferencia.trim()}): ${motivoPrincipal}`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(
+            data.error || `No se pudo registrar la devolución para ${item.titulo || item.isbn}.`,
+          );
+        }
+      }
+
       const folioDevolucion = `DEV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       // Descontar existencias físicas en el inventario local
@@ -253,8 +273,12 @@ export default function DevolucionesProveedoresPage() {
       setItemsDevolucion([]);
       setFacturaReferencia("");
       setMotivoDetalle("");
+    } catch (err) {
+      setErroresFormulario([err.message || "No se pudo registrar la devolución en el backend."]);
+      window.scrollTo({ top: 130, behavior: "smooth" });
+    } finally {
       setProcesando(false);
-    }, 600);
+    }
   }
 
   function reiniciarFormulario() {

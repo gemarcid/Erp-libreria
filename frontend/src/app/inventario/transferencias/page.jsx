@@ -121,6 +121,42 @@ export default function TransferenciasBodegasPage() {
     }
   }, [usuario, responsable]);
 
+  // Cargar catálogo real desde /api/inventario para usar ISBNs válidos de MySQL
+  useEffect(() => {
+    let cancelado = false;
+    async function cargarCatalogoReal() {
+      try {
+        const res = await fetch("/api/inventario", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0 && !cancelado) {
+            setCatalogo(
+              data.map((item) => ({
+                isbn: item.isbn,
+                titulo: item.titulo,
+                autor: item.autor || "—",
+                categoria: item.categoria || "General",
+                precio: Number(item.precio) || 0,
+                costo: Number(item.costoUnitario) || Math.round((Number(item.precio) || 0) * 0.6),
+                stocks: {
+                  matriz: Number(item.stock) || 0,
+                  providencia: 0,
+                  centro: 0,
+                },
+              })),
+            );
+          }
+        }
+      } catch {
+        // Sin conexión, se conserva CATALOGO_MULTISUCURSAL
+      }
+    }
+    cargarCatalogoReal();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
   // Libros filtrados para el selector
   const librosFiltrados = useMemo(() => {
     if (!busqueda.trim()) return [];
@@ -204,7 +240,7 @@ export default function TransferenciasBodegasPage() {
   }, [itemsTraslado]);
 
   // Confirmar y asentar la transferencia
-  function handleConfirmarTraslado(e) {
+  async function handleConfirmarTraslado(e) {
     e.preventDefault();
     const errores = [];
 
@@ -233,7 +269,30 @@ export default function TransferenciasBodegasPage() {
     setErroresFormulario([]);
     setProcesando(true);
 
-    setTimeout(() => {
+    try {
+      const nombreOrigen = SUCURSALES_DISPONIBLES.find((s) => s.id === bodegaOrigen)?.nombre;
+      const nombreDestino = SUCURSALES_DISPONIBLES.find((s) => s.id === bodegaDestino)?.nombre;
+
+      for (const item of itemsTraslado) {
+        const cant = Math.abs(Number(item.cantidad) || 0);
+        const res = await fetch("/api/inventario/movimientos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            isbn: item.isbn,
+            tipoMovimiento: "salida",
+            cantidad: -cant,
+            motivo: `Transferencia ${nombreOrigen} -> ${nombreDestino}: ${motivo.trim()}`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(
+            data.error || `No se pudo registrar la transferencia para ${item.titulo || item.isbn}.`,
+          );
+        }
+      }
+
       const folioGenerado = `TR-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       // Actualizar el stock descontando de origen e incrementando en destino
@@ -254,9 +313,6 @@ export default function TransferenciasBodegasPage() {
         })
       );
 
-      const nombreOrigen = SUCURSALES_DISPONIBLES.find((s) => s.id === bodegaOrigen)?.nombre;
-      const nombreDestino = SUCURSALES_DISPONIBLES.find((s) => s.id === bodegaDestino)?.nombre;
-
       setTrasladoConfirmado({
         folio: folioGenerado,
         bodegaOrigen: nombreOrigen,
@@ -273,8 +329,12 @@ export default function TransferenciasBodegasPage() {
       // Limpiar planilla
       setItemsTraslado([]);
       setObservaciones("");
+    } catch (err) {
+      setErroresFormulario([err.message || "No se pudo registrar la transferencia en el backend."]);
+      window.scrollTo({ top: 140, behavior: "smooth" });
+    } finally {
       setProcesando(false);
-    }, 600);
+    }
   }
 
   function reiniciarFormulario() {

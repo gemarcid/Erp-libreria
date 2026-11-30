@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import ErpModuleShell from "@/components/ErpModuleShell";
 import InventarioNav from "@/components/InventarioNav";
 import ErpIcon from "@/components/ErpIcon";
@@ -144,6 +144,7 @@ const MOVIMIENTOS_KARDEX_INICIALES = [
 ];
 
 export default function KardexPage() {
+  const [movimientos, setMovimientos] = useState(MOVIMIENTOS_KARDEX_INICIALES);
   // Estados de filtros
   const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("todos");
@@ -151,9 +152,69 @@ export default function KardexPage() {
   const [fechaHasta, setFechaHasta] = useState("");
   const [movimientoDetalle, setMovimientoDetalle] = useState(null);
 
+  useEffect(() => {
+    let cancelado = false;
+    async function cargarMovimientos() {
+      try {
+        const res = await fetch("/api/inventario/movimientos", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0 && !cancelado) {
+            setMovimientos(
+              data.map((m, idx) => {
+                const cant = Number(m.cantidad) || 0;
+                const tipoRaw = String(m.tipo || "").toUpperCase();
+                const esSalida = tipoRaw === "SALIDA" || cant < 0;
+                const esEntrada = !esSalida;
+                const esAjuste = tipoRaw === "AJUSTE";
+                const tipoOperacion = esAjuste
+                  ? esEntrada
+                    ? "Ajuste Entrada"
+                    : "Ajuste Salida"
+                  : esEntrada
+                    ? "Entrada"
+                    : "Salida";
+                const absCant = Math.abs(cant);
+
+                return {
+                  id: m.id ?? idx + 1,
+                  fecha: m.fecha || "",
+                  isbn: m.isbn || "—",
+                  titulo: m.titulo || "Sin título",
+                  tipoOperacion,
+                  tipoComprobante: m.origenModulo || tipoRaw || "Movimiento",
+                  documento:
+                    m.origenModulo && m.origenModulo.includes("#")
+                      ? m.origenModulo
+                      : `MOV-${m.id ?? idx + 1}`,
+                  motivo: m.motivo || "Movimiento de inventario",
+                  entradaCantidad: esEntrada ? absCant : null,
+                  entradaCostoUnit: null,
+                  entradaTotal: null,
+                  salidaCantidad: !esEntrada ? absCant : null,
+                  salidaCostoUnit: null,
+                  salidaTotal: null,
+                  saldoCantidad: absCant,
+                  saldoCostoPromedio: 0,
+                  saldoValorTotal: 0,
+                };
+              }),
+            );
+          }
+        }
+      } catch {
+        // Sin conexión, se mantiene MOVIMIENTOS_KARDEX_INICIALES
+      }
+    }
+    cargarMovimientos();
+    return () => {
+      cancelado = true;
+    };
+  }, []);
+
   // Filtrado de movimientos
   const movimientosFiltrados = useMemo(() => {
-    return MOVIMIENTOS_KARDEX_INICIALES.filter((mov) => {
+    return movimientos.filter((mov) => {
       // Filtro texto: ISBN, título, folio documento o motivo
       if (busqueda.trim()) {
         const query = busqueda.toLowerCase().trim();
@@ -174,7 +235,7 @@ export default function KardexPage() {
 
       return true;
     });
-  }, [busqueda, filtroTipo, fechaDesde, fechaHasta]);
+  }, [movimientos, busqueda, filtroTipo, fechaDesde, fechaHasta]);
 
   // Totales y KPIs calculados
   const metricas = useMemo(() => {
