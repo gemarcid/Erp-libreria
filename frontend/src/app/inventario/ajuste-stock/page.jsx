@@ -139,7 +139,7 @@ export default function AjusteStockPage() {
   }, [itemsAfectados]);
 
   // Manejo de envío
-  function handleSubmitAjuste(e) {
+  async function handleSubmitAjuste(e) {
     e.preventDefault();
     const errores = [];
 
@@ -165,10 +165,32 @@ export default function AjusteStockPage() {
     setErroresFormulario([]);
     setProcesando(true);
 
-    // Simular procesamiento del ajuste en el inventario local
-    setTimeout(() => {
+    try {
+      const tipoMovimiento = "ajuste";
+
+      for (const item of itemsAfectados) {
+        const cantidadFirmada =
+          tipoAjuste === "entrada" ? Number(item.cantidad) : -Number(item.cantidad);
+        const res = await fetch("/api/inventario/movimientos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            isbn: item.isbn,
+            tipoMovimiento,
+            cantidad: cantidadFirmada,
+            motivo: `${motivoCategoria}: ${motivoDetalle.trim()}`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(
+            data.error || `No se pudo registrar el ajuste para ${item.titulo || item.isbn}.`,
+          );
+        }
+      }
+
       const folioGenerado = `AJ-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      
+
       // Actualizar inventario local para reflejar el cambio inmediato
       setInventario((prev) =>
         prev.map((lib) => {
@@ -203,8 +225,12 @@ export default function AjusteStockPage() {
       setMotivoCategoria("");
       setMotivoDetalle("");
       setDocumentoRef("");
+    } catch (err) {
+      setErroresFormulario([err.message || "No se pudo registrar el ajuste en el backend."]);
+      window.scrollTo({ top: 150, behavior: "smooth" });
+    } finally {
       setProcesando(false);
-    }, 600);
+    }
   }
 
   function reiniciarFormulario() {

@@ -225,7 +225,7 @@ export default function RecepcionComprasPage() {
   }, [itemsRecibidos]);
 
   // Confirmar la recepción
-  function handleConfirmarRecepcion(e) {
+  async function handleConfirmarRecepcion(e) {
     e.preventDefault();
     const errores = [];
 
@@ -254,8 +254,27 @@ export default function RecepcionComprasPage() {
     setErroresFormulario([]);
     setProcesando(true);
 
-    // Simular el asentamiento de stock en bodega
-    setTimeout(() => {
+    try {
+      for (const item of itemsRecibidos) {
+        const cant = Math.abs(Number(item.cantidad) || 0);
+        const res = await fetch("/api/inventario/movimientos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            isbn: item.isbn,
+            tipoMovimiento: "entrada",
+            cantidad: cant,
+            motivo: `Recepción ${tipoDocumento} ${folioDocumento.trim()} (${proveedor.trim()})`,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(
+            data.error || `No se pudo registrar la recepción para ${item.titulo || item.isbn}.`,
+          );
+        }
+      }
+
       const folioIngreso = `ING-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       // Incrementar stock en catálogo local
@@ -288,8 +307,12 @@ export default function RecepcionComprasPage() {
       setFolioDocumento("");
       setProveedor("");
       setObservaciones("");
+    } catch (err) {
+      setErroresFormulario([err.message || "No se pudo registrar la recepción en el backend."]);
+      window.scrollTo({ top: 120, behavior: "smooth" });
+    } finally {
       setProcesando(false);
-    }, 600);
+    }
   }
 
   function reiniciarRecepcion() {

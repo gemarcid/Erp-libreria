@@ -34,8 +34,8 @@ export default function InventarioNav({ activeTab }) {
       key: "ajuste-stock",
     },
     {
-      href: "/inventario?vista=critico",
-      label: "Stock crítico",
+      href: "/inventario/reportes/stock-bajo",
+      label: "Stock Bajo",
       key: "stock-bajo",
     },
     {
@@ -55,8 +55,13 @@ export default function InventarioNav({ activeTab }) {
     },
     {
       href: "/inventario/reportes/consolidado-bodegas",
-      label: "Consolidado por bodega",
+      label: "Consolidado Bodegas",
       key: "consolidado-bodegas",
+    },
+    {
+      href: "/inventario/reportes/mermas",
+      label: "Mermas",
+      key: "mermas",
     },
   ];
 
